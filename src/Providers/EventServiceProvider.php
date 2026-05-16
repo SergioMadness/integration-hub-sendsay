@@ -1,4 +1,8 @@
-<?php namespace professionalweb\IntegrationHub\Sendsay\Providers;
+<?php
+
+declare(strict_types=1);
+
+namespace professionalweb\IntegrationHub\Sendsay\Providers;
 
 use professionalweb\IntegrationHub\Sendsay\Listeners\NewEventListener;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;

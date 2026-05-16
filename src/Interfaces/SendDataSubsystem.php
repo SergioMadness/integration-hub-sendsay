@@ -1,4 +1,8 @@
-<?php namespace professionalweb\IntegrationHub\Sendsay\Interfaces;
+<?php
+
+declare(strict_types=1);
+
+namespace professionalweb\IntegrationHub\Sendsay\Interfaces;
 
 use professionalweb\IntegrationHub\IntegrationHubCommon\Interfaces\Services\Subsystem;
 

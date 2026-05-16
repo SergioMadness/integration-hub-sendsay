@@ -1,4 +1,8 @@
-<?php namespace professionalweb\IntegrationHub\Sendsay\Models;
+<?php
+
+declare(strict_types=1);
+
+namespace professionalweb\IntegrationHub\Sendsay\Models;
 
 use professionalweb\IntegrationHub\IntegrationHubCommon\Interfaces\Models\SubsystemOptions;
 
@@ -12,22 +16,18 @@ class SendDataOptions implements SubsystemOptions
 
     /**
      * Get available fields for mapping
-     *
-     * @return array
      */
     public function getAvailableFields(): array
     {
         return [
-            'email'    => 'E-mail',
+            'email' => 'E-mail',
             'anketaId' => 'Anketa id',
-            'fields'   => 'Fields',
+            'fields' => 'Fields',
         ];
     }
 
     /**
      * Get service settings
-     *
-     * @return array
      */
     public function getOptions(): array
     {
@@ -41,8 +41,6 @@ class SendDataOptions implements SubsystemOptions
 
     /**
      * Get array fields, that subsystem generates
-     *
-     * @return array
      */
     public function getAvailableOutFields(): array
     {

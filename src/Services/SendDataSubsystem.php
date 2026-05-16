@@ -1,4 +1,8 @@
-<?php namespace professionalweb\IntegrationHub\Sendsay\Services;
+<?php
+
+declare(strict_types=1);
+
+namespace professionalweb\IntegrationHub\Sendsay\Services;
 
 use Illuminate\Support\Facades\Config;
 use professionalweb\sendsay\interfaces\Sendsay;
@@ -29,8 +33,6 @@ class SendDataSubsystem implements ISendDataSubsystem
 
     /**
      * Get available options
-     *
-     * @return SubsystemOptions
      */
     public function getAvailableOptions(): SubsystemOptions
     {
@@ -39,10 +41,6 @@ class SendDataSubsystem implements ISendDataSubsystem
 
     /**
      * Process event data
-     *
-     * @param EventData $eventData
-     *
-     * @return EventData
      */
     public function process(EventData $eventData): EventData
     {
@@ -68,19 +66,11 @@ class SendDataSubsystem implements ISendDataSubsystem
         return $eventData;
     }
 
-    /**
-     * @return Sendsay
-     */
     public function getSendsayService(): Sendsay
     {
         return $this->sendsayService;
     }
 
-    /**
-     * @param Sendsay $sendsayService
-     *
-     * @return SendDataSubsystem
-     */
     public function setSendsayService(Sendsay $sendsayService): SendDataSubsystem
     {
         $this->sendsayService = $sendsayService;

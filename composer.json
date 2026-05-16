@@ -19,7 +19,7 @@
     }
   ],
   "require": {
-    "php": ">=7.1.3",
+    "php": ">=8.4",
     "professionalweb/integration-hub-common": "dev-develop",
     "professionalweb/laravel-sendsay": "dev-develop"
   },

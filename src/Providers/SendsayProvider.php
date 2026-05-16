@@ -1,4 +1,8 @@
-<?php namespace professionalweb\IntegrationHub\Sendsay\Providers;
+<?php
+
+declare(strict_types=1);
+
+namespace professionalweb\IntegrationHub\Sendsay\Providers;
 
 use Illuminate\Support\ServiceProvider;
 use professionalweb\IntegrationHub\Sendsay\Services\SendDataSubsystem;
@@ -15,6 +19,6 @@ class SendsayProvider extends ServiceProvider
     {
         $this->app->register(EventServiceProvider::class);
 
-        $this->app->bind(ISendDataSubsystem::class,SendDataSubsystem::class);
+        $this->app->bind(ISendDataSubsystem::class, SendDataSubsystem::class);
     }
 }
