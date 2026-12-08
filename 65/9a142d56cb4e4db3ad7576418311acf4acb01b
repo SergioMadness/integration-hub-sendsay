@@ -1,0 +1,86 @@
+src/Services/SendDataSubsystem.php
+  s_13528991700ed1::t_eb2130a577ca8a 68-70
+  s_da6cedc9261037::t_916b4bfa374b0b 47
+  s_13528991700ed1::t_45117cfd1a149d 71,73-76
+  s_13528991700ed1::t_c2ffa1d62e2e23 7-8,51,53-67,72,77,80
+src/Providers/SendsayProvider.php
+  s_13528991700ed1::t_8ead3cad9cea01 8-9,15,17,26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "0.0.71",
+  "base_commit_sha": "659a142d56cb4e4db3ad7576418311acf4acb01b",
+  "prompts": {},
+  "sessions": {
+    "s_13528991700ed1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25530-447c-7883-a063-f811bc2adc11",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "SergioMadness <madness.sergio@gmail.com>",
+      "usage": [
+        {
+          "model": "gpt-6.2-astra",
+          "input_tokens": 241914,
+          "output_tokens": 50446,
+          "cache_read_tokens": 17734528,
+          "cache_write_5m_tokens": 0,
+          "cache_write_1h_tokens": 0,
+          "assistant_messages": 123,
+          "turns": 12,
+          "ai_wall_ms": 1536576,
+          "first_ts": "2026-12-08T12:00:03.061Z",
+          "last_ts": "2026-12-08T12:25:41.680Z",
+          "session_total_output_tokens": 50446
+        }
+      ],
+      "tools": [
+        {
+          "tool": "exec",
+          "model": "gpt-6.2-astra",
+          "calls": 114,
+          "result_chars": 1050105,
+          "result_input_tokens": 223541,
+          "result_cache_write_5m_tokens": 0,
+          "result_cache_write_1h_tokens": 0,
+          "call_output_tokens": 43455
+        },
+        {
+          "tool": "send_message",
+          "model": "gpt-6.2-astra",
+          "calls": 19,
+          "result_chars": 0,
+          "result_input_tokens": 3203,
+          "result_cache_write_5m_tokens": 0,
+          "result_cache_write_1h_tokens": 0,
+          "call_output_tokens": 3978
+        },
+        {
+          "tool": "spawn_agent",
+          "model": "gpt-6.2-astra",
+          "calls": 5,
+          "result_chars": 88,
+          "result_input_tokens": 15,
+          "result_cache_write_5m_tokens": 0,
+          "result_cache_write_1h_tokens": 0,
+          "call_output_tokens": 209
+        }
+      ],
+      "context_at_start_tokens": 96089,
+      "accepted_lines": 34,
+      "overridden_lines": 0
+    },
+    "s_da6cedc9261037": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01a25530-447c-7883-a063-f811bc2adc11",
+        "model": "unknown"
+      },
+      "human_author": "SergioMadness <madness.sergio@gmail.com>",
+      "accepted_lines": 1,
+      "overridden_lines": 0
+    }
+  },
+  "install_id": "84cb1916-2123-4a4a-bdae-204439676f0a"
+}
