@@ -12,16 +12,9 @@
   "type": "library",
   "minimum-stability": "dev",
   "prefer-stable": true,
-  "repositories": [
-    {
-      "type": "git",
-      "url": "https://github.com/SergioMadness/laravel-sendsay.git"
-    }
-  ],
   "require": {
     "php": ">=8.4",
-    "professionalweb/integration-hub-common": "dev-develop",
-    "professionalweb/laravel-sendsay": "dev-develop"
+    "professionalweb/integration-hub-common": "dev-develop"
   },
   "require-dev": {
   },

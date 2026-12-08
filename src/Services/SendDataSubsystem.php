@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace professionalweb\IntegrationHub\Sendsay\Services;
 
-use Illuminate\Support\Facades\Config;
-use professionalweb\sendsay\interfaces\Sendsay;
-use professionalweb\sendsay\models\Member\Member;
-use professionalweb\sendsay\models\Member\AnketaAnswer;
+use Illuminate\Support\Facades\Http;
+use DomainException;
 use professionalweb\IntegrationHub\Sendsay\Models\SendDataOptions;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use professionalweb\IntegrationHub\IntegrationHubCommon\Interfaces\EventData;
@@ -22,14 +20,6 @@ use professionalweb\IntegrationHub\Sendsay\Interfaces\SendDataSubsystem as ISend
 class SendDataSubsystem implements ISendDataSubsystem
 {
     use HasProcessOptions;
-
-    /** @var Sendsay */
-    private $sendsayService;
-
-    public function __construct(Sendsay $sendsay)
-    {
-        $this->setSendsayService($sendsay);
-    }
 
     /**
      * Get available options
@@ -49,32 +39,42 @@ class SendDataSubsystem implements ISendDataSubsystem
             throw new BadRequestHttpException('Api key required');
         }
 
-        Config::set('sendsay.api-key', $options['api-key']);
-
         $data = $eventData->getData();
         if (!isset($data['anketaId'], $data['email'], $data['fields'])) {
             throw new BadRequestHttpException('Email and anketaId required');
         }
 
-        $member = new Member(['email' => $data['email']]);
-        $anketaAnswers = new AnketaAnswer();
-        $anketaAnswers->setAnketaId($data['anketaId']);
-        $anketaAnswers->setAnswers($data['fields']);
-        $member->addAnketaAnswers($anketaAnswers);
-        $this->getSendsayService()->members()->save($member);
-
+        $this->saveMember($options['api-key'], $data);
         return $eventData;
     }
 
-    public function getSendsayService(): Sendsay
+    private function saveMember(string $key, array $data): void
     {
-        return $this->sendsayService;
+        $endpoint = 'https://api.sendsay.ru/';
+        $form = [
+            'request' => json_encode([
+                'action' => 'member.set', 'apikey' => $key, 'email' => $data['email'],
+                'addr_type' => 'email', 'source' => '', 'newbie.confirm"' => 0,
+                'newbie.letter.confirm' => '', 'newbie.letter.no-confirm' => '',
+                'obj' => [$data['anketaId'] => $data['fields']],
+            ], JSON_THROW_ON_ERROR),
+            'apiversion' => '100', 'json' => 1,
+        ];
+        $client = Http::asForm()->withoutRedirecting()->connectTimeout(5)->timeout(20);
+        $response = $client->post($endpoint, $form);
+        if ($response->successful() && is_string($route = $response->json('REDIRECT'))) {
+            $response = $client->post($endpoint.ltrim($route, '/'), $form);
+        }
+        if ($response->json('REDIRECT') !== null) {
+            throw new DomainException('SendSay returned another region redirect.');
+        }
+        if (!$response->successful() || !is_array($response->json()) || $response->json('errors') !== null) {
+            $message = $response->json('errors.0.explain');
+            if (is_array($message)) {
+                $message = implode(', ', $message);
+            }
+            throw new DomainException($message ?: (string) ($response->json('errors.0.id') ?? 'SendSay rejected member.set.'));
+        }
     }
 
-    public function setSendsayService(Sendsay $sendsayService): SendDataSubsystem
-    {
-        $this->sendsayService = $sendsayService;
-
-        return $this;
-    }
 }
