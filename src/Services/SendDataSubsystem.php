@@ -4,77 +4,85 @@ declare(strict_types=1);
 
 namespace professionalweb\IntegrationHub\Sendsay\Services;
 
-use Illuminate\Support\Facades\Http;
 use DomainException;
-use professionalweb\IntegrationHub\Sendsay\Models\SendDataOptions;
-use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use professionalweb\IntegrationHub\IntegrationHubCommon\Interfaces\EventData;
 use professionalweb\IntegrationHub\IntegrationHubCommon\Traits\HasProcessOptions;
-use professionalweb\IntegrationHub\IntegrationHubCommon\Interfaces\Models\SubsystemOptions;
-use professionalweb\IntegrationHub\Sendsay\Interfaces\SendDataSubsystem as ISendDataSubsystem;
+use professionalweb\IntegrationHub\Sendsay\Interfaces\SendDataSubsystem as SendDataContract;
+use professionalweb\IntegrationHub\Sendsay\Models\SendDataOptions;
+use professionalweb\IntegrationHub\Sendsay\SendsayOperation as Operation;
 
-/**
- * Subsystem to integrate with Sendsay
- * @package professionalweb\IntegrationHub\Sendsay\Services
- */
-class SendDataSubsystem implements ISendDataSubsystem
+class SendDataSubsystem implements SendDataContract
 {
     use HasProcessOptions;
 
-    /**
-     * Get available options
-     */
-    public function getAvailableOptions(): SubsystemOptions
+    public function __construct(private readonly Operation $operation = Operation::SaveMember) {}
+
+    public function getAvailableOptions(): SendDataOptions
     {
-        return new SendDataOptions();
+        return new SendDataOptions($this->operation);
     }
 
-    /**
-     * Process event data
-     */
     public function process(EventData $eventData): EventData
     {
-        $options = $this->getProcessOptions()->getOptions();
-        if (!isset($options['api-key']) || empty($options['api-key'])) {
-            throw new BadRequestHttpException('Api key required');
+        $settings = $this->getProcessOptions()->getOptions();
+        $input = $eventData->getData();
+        if (! is_array($input)) {
+            throw new DomainException('Для шага Sendsay нужен объект входных данных.');
+        }
+        $schema = $this->getAvailableOptions();
+        $defaults = array_intersect_key($settings, $schema->getOptions(), $schema->getAvailableFields());
+        $parameters = SendsayParameters::build($this->operation, $input + array_filter($defaults, filled(...)));
+        if (in_array($this->operation, [Operation::ImportMembers, Operation::SendIssue], true)
+            && ! isset($parameters['request.id']) && filled($eventData->id ?? null) && filled($eventData->getCurrentStep())) {
+            $parameters['request.id'] = hash('sha256', implode('/', [$eventData->id, $eventData->getCurrentFlow(), $eventData->getCurrentStep()]));
+        }
+        $result = (new SendsayClient)->call($settings, $this->operation, $parameters);
+        if ($this->operation === Operation::SaveMember) {
+            // Legacy account-less flows pass their mapped fields through verbatim.
+            if (filled($settings['account'] ?? null) || ! empty($parameters['return_fresh_obj'])) {
+                $input['sendsay'] = $result;
+                $eventData->setData($input);
+            }
+        } else {
+            $eventData->setData($this->output($result, $parameters));
         }
 
-        $data = $eventData->getData();
-        if (!isset($data['anketaId'], $data['email'], $data['fields'])) {
-            throw new BadRequestHttpException('Email and anketaId required');
-        }
-
-        $this->saveMember($options['api-key'], $data);
         return $eventData;
     }
 
-    private function saveMember(string $key, array $data): void
+    private function output(array $result, array $parameters): array
     {
-        $endpoint = 'https://api.sendsay.ru/';
-        $form = [
-            'request' => json_encode([
-                'action' => 'member.set', 'apikey' => $key, 'email' => $data['email'],
-                'addr_type' => 'email', 'source' => '', 'newbie.confirm"' => 0,
-                'newbie.letter.confirm' => '', 'newbie.letter.no-confirm' => '',
-                'obj' => [$data['anketaId'] => $data['fields']],
-            ], JSON_THROW_ON_ERROR),
-            'apiversion' => '100', 'json' => 1,
-        ];
-        $client = Http::asForm()->withoutRedirecting()->connectTimeout(5)->timeout(20);
-        $response = $client->post($endpoint, $form);
-        if ($response->successful() && is_string($route = $response->json('REDIRECT'))) {
-            $response = $client->post($endpoint.ltrim($route, '/'), $form);
-        }
-        if ($response->json('REDIRECT') !== null) {
-            throw new DomainException('SendSay returned another region redirect.');
-        }
-        if (!$response->successful() || !is_array($response->json()) || $response->json('errors') !== null) {
-            $message = $response->json('errors.0.explain');
-            if (is_array($message)) {
-                $message = implode(', ', $message);
+        if ($this->operation === Operation::MemberExists) {
+            $list = $result['list'] ?? null;
+            if (! is_array($list) || count($list) !== 1) {
+                throw new DomainException('Sendsay не вернул результат проверки контакта.');
             }
-            throw new DomainException($message ?: (string) ($response->json('errors.0.id') ?? 'SendSay rejected member.set.'));
+            $result['exists'] = match (reset($list)) {
+                1, '1' => true,
+                0, '0' => false,
+                null => null,
+                default => throw new DomainException('Sendsay вернул неизвестный результат проверки контакта.'),
+            };
         }
-    }
+        if ($this->operation === Operation::GetTrack) {
+            if (! isset($result['obj']['status'])) {
+                throw new DomainException('Sendsay не вернул статус задания.');
+            }
+            $result['status'] = $result['obj']['status'];
+            $result['track_id'] = $result['obj']['id'] ?? $parameters['id'];
+        } elseif (is_int($result['track.id'] ?? null) || (is_string($result['track.id'] ?? null) && trim($result['track.id']) !== '')) {
+            $result['track_id'] = $result['track.id'];
+        } elseif (in_array($this->operation, [Operation::ImportMembers, Operation::SendIssue], true)
+            || (str_starts_with($this->operation->action(), 'sequence.member.')
+                && (isset($parameters['group']) || count($parameters['list'] ?? []) > 1))) {
+            throw new DomainException('Sendsay не вернул ID задания.');
+        } elseif ($this->operation === Operation::Statistics && ! is_array($result['list'] ?? null)) {
+            throw new DomainException('Sendsay не вернул отчёт или ID задания.');
+        } elseif ($this->operation === Operation::GetMember
+            && ! isset($result['obj']) && ! array_key_exists('datakey', $result) && ! isset($result['missing'])) {
+            throw new DomainException('Sendsay не вернул данные контакта.');
+        }
 
+        return $result;
+    }
 }
